@@ -31,7 +31,7 @@ DEFAULTS = {"base_url": "", "api_key": "", "account_id": "", "instrument": "XAUU
             "private_key_file": KEY_FILE,
             "mode": "off", "contract": 100.0, "tf": "M5", "strategy_on": False, "lot": 0.01,
             "tg_on": False, "tg_token": "", "tg_chat": "",
-            "s2_start": 12, "s2_end": 17, "s2_sl": 8.0, "s2_rr": 3.0, "s2_trail_start": 8.0, "s2_trail_dist": 4.0,
+            "s2_start": 12, "s2_end": 17, "s2_sl": 8.0, "s2_rr": 5.0, "s2_trail_start": 8.0, "s2_trail_dist": 4.0,
             "s2_max_spread": 1.0, "s2_lookback": 96, "s2_bins": 24, "s2_sma": 50, "s2_trail_on": True, "s2_buffer": 0.5,
             "s2_profile_src": "m5", "s2_m1_minutes": 480,
             "trade_side": "both",
