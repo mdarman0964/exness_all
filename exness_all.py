@@ -2,6 +2,7 @@
 """Exness API বট (M96 সংস্করণ): ড্যাশবোর্ড, চার্ট, অ্যাকাউন্ট ও পজিশন দেখা, হাতে অর্ডার দেওয়া (market / limit / stop), মোড (off / live)।
 একটাই স্ট্র্যাটেজি: VAH/VAL Breakout (M5), run_strategies() থেকে ডাকা হয় (worker প্রতি Refresh-এ)।
 M96 বদল: প্রোফাইল আগের ৯৬টি বন্ধ M5 ক্যান্ডেল (৪৮০ মিনিট = ৮ ঘণ্টা) থেকে, ২৪ বিন, ৭০% ভ্যালু এরিয়া;
+বাফার: সিগন্যাল M5 ক্যান্ডেলের Close VAH/VAL থেকে কমপক্ষে $০.৫ বাইরে হতে হবে (s2_buffer = ০.৫);
 ট্রেন্ড M5 Close বনাম SMA50 (M5)। ব্যাকটেস্ট (নিউইয়র্ক সেশন, একই CSV): ৬৯৫ ট্রেড, +$১,০৫০.৫৬ (+১০.৫১%), PF ১.৩৯।
 মূল বট EXNESS-ALGO থেকে নেওয়া; শুধু প্রোফাইল/ট্রেন্ডের উৎস বদলানো হয়েছে, বাকি সব একই।"""
 import base64, csv, dataclasses, hashlib, hmac, json, os, socket, ssl, struct, sys, threading, time, uuid
@@ -31,7 +32,7 @@ DEFAULTS = {"base_url": "", "api_key": "", "account_id": "", "instrument": "XAUU
             "mode": "off", "contract": 100.0, "tf": "M5", "strategy_on": False, "lot": 0.01,
             "tg_on": False, "tg_token": "", "tg_chat": "",
             "s2_start": 12, "s2_end": 17, "s2_sl": 8.0, "s2_rr": 3.0, "s2_trail_start": 8.0, "s2_trail_dist": 4.0,
-            "s2_max_spread": 1.0, "s2_lookback": 96, "s2_bins": 24, "s2_sma": 50, "s2_trail_on": True,
+            "s2_max_spread": 1.0, "s2_lookback": 96, "s2_bins": 24, "s2_sma": 50, "s2_trail_on": True, "s2_buffer": 0.5,
             "s2_profile_src": "m5", "s2_m1_minutes": 480,
             "trade_side": "both",
             # সেফটি সীমা (০ = বন্ধ)। সেটিংস পেজ থেকে বদলানো যায়
@@ -1346,12 +1347,13 @@ def s2_trend(m30, n):
     return 1 if c[-1] > sma else (-1 if c[-1] < sma else 0)
 
 
-def s2_signal(bar, vah, val, trend):
-    """bar: সদ্য বন্ধ M5 সারি। রিটার্ন 'buy' / 'sell' / None।"""
+def s2_signal(bar, vah, val, trend, buffer=0.0):
+    """bar: সদ্য বন্ধ M5 সারি। রিটার্ন 'buy' / 'sell' / None।
+    buffer: ব্রেকআউট কত ডলার ওপরে বন্ধ হতে হবে (ভুয়া ব্রেকআউট কমায়)।"""
     o, c = bar[1], bar[4]
-    if trend == 1 and c > vah and o <= vah:
+    if trend == 1 and c > vah + buffer and o <= vah:
         return "buy"
-    if trend == -1 and c < val and o >= val:
+    if trend == -1 and c < val - buffer and o >= val:
         return "sell"
     return None
 
@@ -1449,7 +1451,7 @@ def run_strategy2(api, cfg, cond, rows, snap, bal, eq, st, now):
             in_sess = c2["s2_start"] <= hr < c2["s2_end"]
             sig = None
             if prof and trd:
-                sig = s2_signal(cl5[-1], prof[0], prof[1], trd)
+                sig = s2_signal(cl5[-1], prof[0], prof[1], trd, float(c2.get("s2_buffer", 0.5)))
             S2["sig"] = sig; out["signal"] = sig
             S2["ctx"] = ({"bar": cl5[-1][0].strftime("%Y-%m-%d %H:%M"), "close": round(cl5[-1][4], 3), "vah": round(prof[0], 3), "val": round(prof[1], 3),
                           "trend": "আপ" if trd == 1 else "ডাউন", "profile_src": str(c2["s2_profile_src"]),
