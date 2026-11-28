@@ -1,0 +1,11 @@
+# গোপন তথ্য ও বটের নিজের ডেটা কখনো GitHub-এ যাবে না
+settings.json
+exn_private.pem
+*.pem
+bot_state.json
+strategy_state.json
+signal_history.json
+*.tmp
+.env
+data/
+__pycache__/
